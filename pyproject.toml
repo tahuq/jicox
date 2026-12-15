@@ -1,0 +1,4 @@
+[project]
+name = "jicox"
+version = "0.1.0"
+description = "Tax round checks for monetary amounts (python, single file, no dependencies)"
