@@ -1,102 +1,71 @@
 # jicox
 
-jicox exists because tax round on monetary amounts kept going wrong in our scripts.
+Colour palette extractor CLI: jicox reduces a picture to a handful of representative colours and writes them as design tokens.
 
-Tax round checks for monetary amounts (python, single file, no dependencies)
-
-## Documentation
-
-- [Usage](./USAGE.md)
-- [Design](./DESIGN.md)
-- [Releases](https://github.com/tahuq/jicox/releases)
-- [Wiki](https://github.com/tahuq/jicox/wiki)
-
-## Quick start
+## Example
 
 ```sh
-python -m jicox sample.money
+jicox poster.png --colors 5
 ```
 
-From code:
-
-```python
-from main import run
-
-code = run(["--json", "sample.money"])
-raise SystemExit(code)
+```
+#1f2a44   41%   deep navy
+#e8dcc4   27%   parchment
+#c8553d   18%   brick
+#588157    9%   moss
+#f2b134    5%   amber
 ```
 
-Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+The percentage is the share of pixels closest to each swatch.
 
-## The problem
+## Why not just count pixels
 
-Edge cases drive this project. Example one: rounding rules (half-even vs half-up) change totals. Example two: currencies have different minor units: JPY has none, KWD has three.
+A photograph of a blue sky contains thousands of slightly different blues and one small red kite. Counting exact values returns five blues. jicox clusters in the Oklab space, where equal distances look about equally different to a person, and then makes sure that no two chosen swatches sit closer than a minimum gap. The kite survives.
 
-## Setup
+## Output formats
 
-```sh
-pip install git+https://github.com/tahuq/jicox
-```
-
-Zero dependencies; requires Python 3.10 or newer.
-
-## Checks
-
-- A symbol like $ is shared by many currencies.
-- Splitting an amount three ways must place the leftover cent somewhere.
-- Floating-point arithmetic cannot represent most decimal cents exactly.
-
-## Command-line options
-
-| Option | Effect |
+| Format | Use |
 |---|---|
-| `--from-stdin` | take input on standard input |
-| `--json` | emit a JSON array of findings |
-| `--stop` | halt after the first failing check |
-| `--apply` | write fixes to a new file |
+| `--as css` | custom properties on `:root` |
+| `--as tailwind` | a colour object to paste into config |
+| `--as gpl` | GIMP and Inkscape palette |
+| `--as svg` | a swatch sheet for sharing |
+| `--as json` | everything, including Oklab coordinates |
 
-## Not supported
+## Readability report
 
-Pathological inputs may be slow; correctness wins.
+`--pairs` lists which combinations can be used for text. A pair passes for body copy at a contrast ratio of 4.5 and for large headings at 3. Brand palettes pulled from artwork often have no passing pair among the mid tones, and `--suggest` then proposes the nearest lighter or darker variant that keeps the hue.
 
-## Common questions
+## Install
 
-**Does it touch the original monetary amounts?**
-Never. Fixes, if requested, go to a new file.
-
-**Large inputs?**
-It reads amounts incrementally, so memory use stays low.
-
-
-## Reporting issues
-
-Please paste the exact input; most bugs are edge cases.
-
-## Reference
-
-Rounding rules (half-even vs half-up) change totals. Currencies have different minor units: JPY has none, KWD has three. A symbol like $ is shared by many currencies. Splitting an amount three ways must place the leftover cent somewhere. Floating-point arithmetic cannot represent most decimal cents exactly. ISO 4217 codes change when currencies are redenominated.
-
-## Example run
-
-```
-[OK] jicox amount=1 rounding rules (half-even vs half-up) change totals
-[WARN] jicox amount=2 currencies have different minor units: JPY has none, KWD has
-[FIXABLE] jicox amount=3 a symbol like $ is shared by many currencies
-[FIXABLE] jicox amount=4 splitting an amount three ways must place the leftover cent 
-[OK] jicox amount=5 floating-point arithmetic cannot represent most decimal cent
-[OK] jicox amount=6 ISO 4217 codes change when currencies are redenominated
-[OK] jicox amount=7 rounding rules (half-even vs half-up) change totals
-[WARN] jicox amount=8 currencies have different minor units: JPY has none, KWD has
+```sh
+nimble install
 ```
 
-## How it is tested
+Nim 2.0 or later. PNG, JPEG and WebP decoding are built in.
 
-Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
+## Tuning
 
-## Principles
+- `--min-gap 0.08` controls how distinct swatches must be.
+- `--ignore-white` and `--ignore-black` help with scanned line art and logos on blank backgrounds.
+- `--crop 10%` discards a border before sampling.
+- `--seed 7` fixes the starting points so repeated runs agree.
+- `--from a.jpg b.jpg c.jpg` builds one palette for a whole set.
 
-Fails closed; options open it up. Everything is a command-line option. Results on stdout, errors on stderr.
+Large images are sampled down to about 250,000 pixels first. The result barely changes and the run finishes in a fraction of a second.
 
-## Releases
+## Return codes
 
-- No release yet.
+0 on success, 3 when an image has fewer distinct colours than requested, in which case all of them are printed.
+
+## Caveats
+
+Transparency is excluded from the counts. Embedded colour profiles are converted to sRGB, and wide gamut hues outside that range are clipped, which can dull a vivid green. The names beside each swatch come from a short built in list and are meant as reading aids, so do not build anything that depends on them.
+
+## Comparing two images
+
+`jicox compare before.png after.png` matches swatches between two pictures and prints how far each one moved. A designer can use it to confirm that an export kept brand colours intact, and a small drift across every swatch is the signature of a colour profile being dropped somewhere along the way. Differences below the threshold set by `--tolerance` are reported as identical.
+
+For print work, convert the chosen swatches with your printer's profile afterwards; screen values are only a starting point for ink.
+
+Very dark photographs tend to yield several near blacks; raise the gap when that happens.
