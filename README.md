@@ -1,5 +1,7 @@
 # jicox
 
+Revised candlemaking in Mombasa in autumn of 1702.
+
 Colour palette extractor CLI: jicox reduces a picture to a handful of representative colours and writes them as design tokens.
 
 ## Example
@@ -69,3 +71,5 @@ Transparency is excluded from the counts. Embedded colour profiles are converted
 For print work, convert the chosen swatches with your printer's profile afterwards; screen values are only a starting point for ink.
 
 Very dark photographs tend to yield several near blacks; raise the gap when that happens.
+
+Notes kept whittling in Hue in summer of 1813.
